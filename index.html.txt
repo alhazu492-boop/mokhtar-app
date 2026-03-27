@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOKHTAR FAST FOOD | Official Order App</title>
+    <style>
+        :root { --red: #d32f2f; --black: #222; --gray: #f4f4f4; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: var(--gray); direction: ltr; padding-bottom: 100px; }
+        .header { background: var(--red); color: white; text-align: center; padding: 30px 15px; border-radius: 0 0 25px 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .logo { width: 90px; height: 90px; border-radius: 50%; border: 3px solid white; background: white; margin-bottom: 10px; }
+        
+        .branch-card { background: white; margin: 15px; padding: 15px; border-radius: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; font-weight: bold; color: var(--red); }
+
+        .category-title { background: var(--black); color: white; padding: 10px 15px; margin-top: 20px; font-size: 1.1rem; border-left: 5px solid var(--red); }
+        .menu-container { padding: 0 10px; }
+        .card { background: white; border-radius: 15px; display: flex; margin-bottom: 15px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.06); align-items: center; }
+        .card img { width: 110px; height: 110px; object-fit: cover; }
+        .details { padding: 12px; flex: 1; }
+        .details h3 { margin: 0; font-size: 17px; color: var(--red); }
+        .price { font-weight: bold; font-size: 16px; margin-top: 5px; display: block; }
+        .add-btn { background: var(--red); color: white; border: none; padding: 8px 18px; border-radius: 20px; cursor: pointer; font-weight: bold; float: right; margin-top: -25px; }
+
+        .footer { position: fixed; bottom: 0; width: 100%; background: white; padding: 20px; text-align: center; box-shadow: 0 -5px 15px rgba(0,0,0,0.1); z-index: 1000; }
+        .confirm-btn { background: #28a745; color: white; border: none; padding: 15px; border-radius: 35px; font-weight: bold; font-size: 18px; width: 90%; cursor: pointer; }
+
+        /* Modal / Token Screen */
+        #tokenModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 2000; text-align: center; padding-top: 50px; }
+        .token-num { font-size: 80px; font-weight: bold; color: var(--red); margin: 20px 0; }
+        
+        /* Receipt Print Styling */
+        #receipt { display: none; }
+        @media print {
+            body * { display: none; }
+            #receipt { display: block; width: 100%; padding: 10px; font-family: monospace; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div class="header">
+        <img src="logo.jpg" alt="Logo" class="logo">
+        <h1 style="margin:0; font-size: 24px;">MOKHTAR FAST FOOD</h1>
+        <p style="margin:5px 0 0; opacity: 0.9;">Best Chicken in Riyadh</p>
+    </div>
+
+    <div class="branch-card">
+        <label style="display:block; margin-bottom:8px; font-weight:bold;">Select Branch:</label>
+        <select id="selectedBranch">
+            <option value="Al Mansourah (Al Kharj Rd)">📍 Al Mansourah Branch</option>
+            <option value="Aziziyah (Al Kharj Rd)">📍 Aziziyah Branch</option>
+        </select>
+    </div>
+
+    <div class="menu-container">
+        <h2 class="category-title">Chicken Specialties</h2>
+        <div class="card">
+            <img src="broast.jpg">
+            <div class="details">
+                <h3>Broasted Chicken (4 Pcs)</h3>
+                <span class="price">SR 20.00</span>
+                <button class="add-btn" onclick="addItem('Broasted Chicken', 20)">Add +</button>
+            </div>
+        </div>
+        <div class="card">
+            <img src="msahhab.jpg">
+            <div class="details">
+                <h3>Chicken Msahhab (8 Pcs)</h3>
+                <span class="price">SR 16.00</span>
+                <button class="add-btn" onclick="addItem('Msahhab (8 Pcs)', 16)">Add +</button>
+            </div>
+        </div>
+        <div class="card">
+            <img src="burger.jpg">
+            <div class="details">
+                <h3>Chicken Burger</h3>
+                <span class="price">SR 12.00</span>
+                <button class="add-btn" onclick="addItem('Chicken Burger', 12)">Add +</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <button class="confirm-btn" onclick="placeOrder()">CONFIRM ORDER & GET TOKEN</button>
+    </div>
+</div>
+
+<div id="tokenModal">
+    <h2>ORDER SUCCESSFUL!</h2>
+    <p>Your Order Number is:</p>
+    <div class="token-num" id="orderNumDisplay">---</div>
+    <p style="padding: 0 20px;">Please show this number at the counter, pay the amount, and collect your food.</p>
+    <button onclick="window.location.reload()" style="background:#333; color:white; padding:15px 30px; border-radius:25px; border:none; margin-top:30px;">New Order</button>
+</div>
+
+<div id="receipt">
+    <center>
+        <h2>MOKHTAR FAST FOOD</h2>
+        <p id="rBranch"></p>
+        <p>----------------------------</p>
+        <h1 style="font-size:40px;">TOKEN: <span id="rToken"></span></h1>
+        <p id="rDate"></p>
+        <p>----------------------------</p>
+    </center>
+    <div id="rItems"></div>
+    <p>----------------------------</p>
+    <h3>TOTAL: SR <span id="rTotal"></span></h3>
+    <center><p>Thank You! Visit Again.</p></center>
+</div>
+
+<script>
+    let cart = [];
+    let total = 0;
+
+    function addItem(n, p) {
+        cart.push({n, p});
+        total += p;
+        alert(n + " added to order!");
+    }
+
+    function placeOrder() {
+        if(cart.length === 0) return alert("Please add some food first!");
+
+        let branch = document.getElementById('selectedBranch').value;
+        let token = Math.floor(Math.random() * 900) + 100;
+        let date = new Date().toLocaleString();
+
+        // Prepare Receipt
+        document.getElementById('rToken').innerText = token;
+        document.getElementById('rBranch').innerText = branch;
+        document.getElementById('rDate').innerText = date;
+        document.getElementById('rTotal').innerText = total;
+        document.getElementById('orderNumDisplay').innerText = "#" + token;
+
+        let itemsHtml = "";
+        cart.forEach(item => {
+            itemsHtml += "<div style='display:flex; justify-content:space-between;'><p>"+item.n+"</p><p>SR "+item.p+"</p></div>";
+        });
+        document.getElementById('rItems').innerHTML = itemsHtml;
+
+        // Auto Print Dialog
+        window.print();
+
+        // Show Success Screen
+        document.getElementById('app').style.display = 'none';
+        document.getElementById('tokenModal').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
